@@ -30,7 +30,7 @@ function ProductCard(el: IProps) {
   const { t, lang } = useLang();
 
   const handleAddToCart = () => {
-    if (el.available === 1) {
+    if (el.available > 0) {
       setOpenAddProduct(true);
       dispatch(setProductId({ id: el.id, name: el.name }));
       dispatch(setProductCount(count === 0 ? 1 : count));
@@ -44,11 +44,11 @@ function ProductCard(el: IProps) {
       {el.view === "grid" && (
         <div
           className={`${styles.card} ${
-            el.available === 0 && styles.not__available
+            el.available <= 0 && styles.not__available
           }`}
           data-aos="fade-up"
         >
-          {el.available === 1 ? (
+          {el.available > 0 ? (
             <div className={styles.available}>{t[lang].filters.available}</div>
           ) : (
             <div className={`${styles.available} ${styles.not__available}`}>
@@ -56,7 +56,10 @@ function ProductCard(el: IProps) {
             </div>
           )}
           <div className={styles.image__wrapper}>
-            <img src={el.image_url ? mediaUrl(el.image_url) : prodImg} alt={el.name} />
+            <img
+              src={el.image_url ? mediaUrl(el.image_url) : prodImg}
+              alt={el.name}
+            />
           </div>
           <h3>{el.name}</h3>
           <p className={styles.price}>{formatPrice(el.price)} тг.</p>

@@ -9,11 +9,11 @@ import {
   getBrands,
   modelChange,
   setAvailable,
+  setCurrentPage,
   setRange,
 } from "../../store/slices/filtersSlice";
 import { useFilters } from "../../hooks/useFilters";
 import ParamsSelect from "../ParamsSelect/ParamsSelect";
-import Checkbox from "../Checkbox/Checkbox";
 
 function Filters() {
   const dispatch = useAppDispatch();
@@ -37,6 +37,7 @@ function Filters() {
           dispatch(brandChange(id));
           dispatch(modelChange(0));
           dispatch(genChange(0));
+          dispatch(setCurrentPage(1));
         }}
       />
       <FilterSelect
@@ -47,6 +48,7 @@ function Filters() {
         onChange={(id) => {
           dispatch(modelChange(id));
           dispatch(genChange(0));
+          dispatch(setCurrentPage(1));
         }}
       />
       <FilterSelect
@@ -56,6 +58,7 @@ function Filters() {
         allBtnText={t[lang].filters.all_gen}
         onChange={(id) => {
           dispatch(genChange(id));
+          dispatch(setCurrentPage(1));
         }}
       />
 
@@ -68,7 +71,7 @@ function Filters() {
                 type="number"
                 value={rangeValue.min}
                 onChange={(e) =>
-                  dispatch(setRange({ ...rangeValue, min: +e.target.value }))
+                  (dispatch(setRange({ ...rangeValue, min: +e.target.value })), dispatch(setCurrentPage(1)))
                 }
                 placeholder="от"
               />
@@ -76,7 +79,7 @@ function Filters() {
                 type="number"
                 value={rangeValue.max}
                 onChange={(e) =>
-                  dispatch(setRange({ ...rangeValue, max: +e.target.value }))
+                  (dispatch(setRange({ ...rangeValue, max: +e.target.value })), dispatch(setCurrentPage(1)))
                 }
                 placeholder="до"
               />
@@ -86,10 +89,17 @@ function Filters() {
         <ParamsSelect title="СТАТУС">
           <div className={styles.status__col}>
             <div className={styles.status__item}>
-              <Checkbox
-                onClick={() => dispatch(setAvailable(available === 0 ? 1 : 0))}
-              />{" "}
-              в наличии
+              <label className={styles.stockFilter}>
+                <input
+                  type="checkbox"
+                  checked={available > 0}
+                  onChange={() => {
+                    dispatch(setAvailable(available > 0 ? 0 : 1));
+                    dispatch(setCurrentPage(1));
+                  }}
+                />
+                <span>в наличии</span>
+              </label>
             </div>
           </div>
         </ParamsSelect>

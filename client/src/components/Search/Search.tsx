@@ -6,7 +6,6 @@ import { useGetProductsQuery } from "../../api/api";
 import { useDebounce } from "../../hooks/useDebounce";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../routes/routes";
-import { useClickOutside } from "../../hooks/useClickOutside";
 function Search() {
   const { openSearch, setOpenSearch } = useModals();
   const [searchValue, setSearchValue] = useState("");

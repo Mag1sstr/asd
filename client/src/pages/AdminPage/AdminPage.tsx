@@ -24,7 +24,7 @@ import { toast } from "react-toastify";
 import styles from "./AdminPage.module.scss";
 
 type Tab = "products" | "categories" | "news" | "inquiries";
-const emptyProduct: IProductInput = { name: "", price: 0, available: 1, code: "", manufacturer: "", description: "" };
+const emptyProduct: IProductInput = { name: "", price: 0, available: 1, code: "", manufacturer: "", description: "", condition: "new", oemNumber: "", position: "", warrantyMonths: 0, weightKg: null };
 const emptyNews = { title: "", content: "", image_url: "" };
 
 function AdminPage() {
@@ -69,6 +69,8 @@ function AdminPage() {
     setProductForm({
       ...emptyProduct, name: item.name, price: Number(item.price), available: item.available,
       code: item.code || "", manufacturer: item.manufacturer || "", description: item.description || "",
+      oemNumber: item.oem_number || "", condition: item.condition || "new", position: item.position || "",
+      warrantyMonths: item.warranty_months || 0, weightKg: item.weight_kg ?? null, specifications: item.specifications || {},
       categoryId: categories.find((category) => category.name === item.category?.name)?.id,
       imageUrl: item.image_url || undefined,
     });
@@ -134,6 +136,11 @@ function AdminPage() {
                   <input required type="number" min="0" placeholder="Цена" value={productForm.price} onChange={(e) => setProductForm({ ...productForm, price: Number(e.target.value) })} />
                   <input placeholder="Артикул" value={productForm.code} onChange={(e) => setProductForm({ ...productForm, code: e.target.value })} />
                   <input placeholder="Производитель" value={productForm.manufacturer} onChange={(e) => setProductForm({ ...productForm, manufacturer: e.target.value })} />
+                  <input placeholder="OEM номер" value={productForm.oemNumber || ""} onChange={(e) => setProductForm({ ...productForm, oemNumber: e.target.value })} />
+                  <input placeholder="Расположение детали" value={productForm.position || ""} onChange={(e) => setProductForm({ ...productForm, position: e.target.value })} />
+                  <select value={productForm.condition || "new"} onChange={(e) => setProductForm({ ...productForm, condition: e.target.value })}><option value="new">Новое</option><option value="used">Б/у</option><option value="remanufactured">Восстановленное</option></select>
+                  <input type="number" min="0" placeholder="Гарантия, месяцев" value={productForm.warrantyMonths || 0} onChange={(e) => setProductForm({ ...productForm, warrantyMonths: Number(e.target.value) })} />
+                  <input type="number" min="0" step="0.001" placeholder="Вес, кг" value={productForm.weightKg ?? ""} onChange={(e) => setProductForm({ ...productForm, weightKg: e.target.value ? Number(e.target.value) : null })} />
                   <select value={productForm.categoryId || ""} onChange={(e) => setProductForm({ ...productForm, categoryId: e.target.value ? Number(e.target.value) : undefined })}>
                     <option value="">Категория</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                   </select>

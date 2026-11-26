@@ -10,6 +10,16 @@ export interface IProductData {
     name: string;
   };
   image_url?: string | null;
+  oem_number?: string;
+  condition?: string;
+  position?: string;
+  warranty_months?: number;
+  weight_kg?: number | null;
+  specifications?: Record<string, string | number>;
+  compatibility?: { make: string; model: string; generation: string; yearFrom?: number; yearTo?: number; engine?: string }[];
+  brand_id?: number | null;
+  model_id?: number | null;
+  generation_id?: number | null;
 }
 export interface IItems {
   name: string;
@@ -52,6 +62,12 @@ export interface IProductInput {
   modelId?: number | null;
   generationId?: number | null;
   imageUrl?: string | null;
+  oemNumber?: string;
+  condition?: string;
+  position?: string;
+  warrantyMonths?: number;
+  weightKg?: number | null;
+  specifications?: Record<string, string | number>;
 }
 export interface ICategory {
   id: number;
@@ -161,6 +177,7 @@ export interface ICreateReviewBody {
 export interface IProductsResponse {
   items: IProductData[];
   totalPages: number;
+  total?: number;
 }
 export interface IProductsParams {
   page: number;

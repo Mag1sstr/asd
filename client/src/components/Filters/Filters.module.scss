@@ -68,3 +68,5 @@
   font-size: 12px;
   text-transform: uppercase;
 }
+.stockFilter { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; }
+.stockFilter input { width: 17px; height: 17px; accent-color: var(--red); cursor: pointer; }

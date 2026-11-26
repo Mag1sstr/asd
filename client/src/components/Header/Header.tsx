@@ -51,7 +51,7 @@ function Header({ slider = true }: IProps) {
 
   const ref = useRef<HTMLDivElement | null>(null);
 
-  const { data } = useGetCartQuery(null, {
+  const { data = { items: [] } } = useGetCartQuery(null, {
     skip: !user,
   });
 
@@ -112,10 +112,20 @@ function Header({ slider = true }: IProps) {
                 <>
                   {user ? (
                     <>
-                      <Button borderColor="gray" onClick={() => navigate(ROUTES.PROFILE)}>
+                      <Button
+                        borderColor="gray"
+                        onClick={() => navigate(ROUTES.PROFILE)}
+                      >
                         <FaUserAlt /> {user.firstName + " " + user.lastName}
                       </Button>
-                      {user.isAdmin && <Button borderColor="gray" onClick={() => navigate(ROUTES.ADMIN)}>Админка</Button>}
+                      {user.isAdmin && (
+                        <Button
+                          borderColor="gray"
+                          onClick={() => navigate(ROUTES.ADMIN)}
+                        >
+                          Админка
+                        </Button>
+                      )}
                     </>
                   ) : (
                     <Button
@@ -200,7 +210,9 @@ function Header({ slider = true }: IProps) {
                   />
                 </svg>
                 <CartDrop />
-                {/* {count! > 0 && <div className={styles.counter}>{count}</div>} */}
+                {data?.items.length > 0 && (
+                  <div className={styles.counter}>{data?.items.length}</div>
+                )}
               </div>
             </div>
           </div>

@@ -53,6 +53,23 @@ export async function initializeDatabase() {
       message TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
   `);
+  // Additive migration for existing Neon databases; legacy columns remain supported.
+  await pool.query(`
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS oem_number TEXT NOT NULL DEFAULT '';
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS condition TEXT NOT NULL DEFAULT 'new';
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS position TEXT NOT NULL DEFAULT '';
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS warranty_months INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS weight_kg NUMERIC(8,3);
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS specifications JSONB NOT NULL DEFAULT '{}'::jsonb;
+    CREATE TABLE IF NOT EXISTS product_vehicle_compatibility (
+      id SERIAL PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      make TEXT NOT NULL, model TEXT NOT NULL, generation TEXT NOT NULL DEFAULT '',
+      year_from SMALLINT, year_to SMALLINT, engine TEXT NOT NULL DEFAULT '', UNIQUE(product_id,make,model,generation,year_from,year_to,engine)
+    );
+    CREATE INDEX IF NOT EXISTS products_category_idx ON products(category_id);
+    CREATE INDEX IF NOT EXISTS products_price_idx ON products(price);
+    CREATE INDEX IF NOT EXISTS product_vehicle_lookup_idx ON product_vehicle_compatibility(make,model,generation);
+  `);
 }
 
 async function ensureCategory(name, parentId = null) {
@@ -67,10 +84,13 @@ async function ensureProduct(product) {
   const found = await pool.query("SELECT id FROM products WHERE code=$1", [
     product.code,
   ]);
-  if (found.rows[0]) return found.rows[0].id;
+  if (found.rows[0]) {
+    await pool.query(`UPDATE products SET name=$1,price=$2,manufacturer=$3,description=$4,category_id=$5,brand_id=$6,model_id=$7,generation_id=$8,image_url=$9,oem_number=$10,position=$11,warranty_months=$12,specifications=$13::jsonb WHERE id=$14`, [product.name,product.price,product.manufacturer,product.description,product.categoryId,product.brandId,product.modelId,product.generationId,product.imageUrl,product.oem,product.position,product.warranty,JSON.stringify(product.specifications || {}),found.rows[0].id]);
+    return found.rows[0].id;
+  }
   const { rows } = await pool.query(
-    `INSERT INTO products(name,price,available,code,manufacturer,description,category_id,brand_id,model_id,generation_id)
-     VALUES($1,$2,1,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+    `INSERT INTO products(name,price,available,code,manufacturer,description,category_id,brand_id,model_id,generation_id,image_url,oem_number,position,warranty_months,specifications)
+     VALUES($1,$2,8,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb) RETURNING id`,
     [
       product.name,
       product.price,
@@ -81,6 +101,7 @@ async function ensureProduct(product) {
       product.brandId,
       product.modelId,
       product.generationId,
+      product.imageUrl, product.oem, product.position, product.warranty, JSON.stringify(product.specifications || {}),
     ],
   );
   return rows[0].id;
@@ -116,88 +137,24 @@ export async function seedDemoData() {
   const brand = await ensureCategory("Toyota");
   const model = await ensureCategory("Corolla", brand);
   const generation = await ensureCategory("E150", model);
+  const vehicle = { make: "Toyota", model: "Corolla", generation: "E150", yearFrom: 2007, yearTo: 2013, engine: "1.6 1ZR-FE" };
   const demoProducts = [
-    [
-      "Тормозные колодки передние",
-      14500,
-      "DEMO-BRK-001",
-      "Toyota",
-      "Передние тормозные колодки для Corolla.",
-      category,
-      brand,
-      model,
-      generation,
-    ],
-    [
-      "Масляный фильтр",
-      4200,
-      "DEMO-FLT-002",
-      "Denso",
-      "Фильтр для регулярного обслуживания.",
-      category,
-      brand,
-      model,
-      generation,
-    ],
-    [
-      "Воздушный фильтр двигателя",
-      6800,
-      "DEMO-FLT-003",
-      "Toyota",
-      "Воздушный фильтр двигателя Corolla.",
-      category,
-      brand,
-      model,
-      generation,
-    ],
-    [
-      "Свеча зажигания",
-      3500,
-      "DEMO-IGN-004",
-      "Denso",
-      "Свеча зажигания, комплект продаётся поштучно.",
-      category,
-      brand,
-      model,
-      generation,
-    ],
-    [
-      "Щётка стеклоочистителя",
-      5900,
-      "DEMO-WIP-005",
-      "Toyota",
-      "Щётка стеклоочистителя передняя.",
-      category,
-      brand,
-      model,
-      generation,
-    ],
+    {name:"Передние тормозные колодки Akebono",price:18500,code:"AKE-A-1ZR",manufacturer:"Akebono",description:"Комплект передних колодок с низким уровнем пыли и стабильным торможением.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80",oem:"04465-02220",position:"Передняя ось",warranty:12,specifications:{material:"Керамика",axle:"Передняя",set:"4 шт."}},
+    {name:"Масляный фильтр Denso",price:4600,code:"DEN-OF-021",manufacturer:"Denso",description:"Фильтр тонкой очистки для планового ТО двигателя.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1635784063387-231c4fa3ab40?auto=format&fit=crop&w=900&q=80",oem:"90915-YZZJ1",position:"Двигатель",warranty:6,specifications:{thread:"3/4-16 UNF",height:"76 мм"}},
+    {name:"Воздушный фильтр двигателя",price:7200,code:"TOY-AF-150",manufacturer:"Toyota",description:"Фильтрующий элемент для защиты двигателя от пыли.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=900&q=80",oem:"17801-22020",position:"Двигатель",warranty:6,specifications:{length:"278 мм",width:"192 мм"}},
+    {name:"Свечи зажигания Denso Iridium",price:6900,code:"DEN-IK20-4",manufacturer:"Denso",description:"Иридиевые свечи для ровного запуска и стабильной работы мотора. Цена за штуку.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80",oem:"IK20",position:"Двигатель",warranty:12,specifications:{electrode:"Иридий",gap:"1.1 мм"}},
+    {name:"Щётка стеклоочистителя 600 мм",price:6200,code:"BOS-AER-600",manufacturer:"Bosch",description:"Бескаркасная щётка с равномерным прилеганием к стеклу.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80",oem:"",position:"Водительская",warranty:12,specifications:{length:"600 мм",mount:"Hook"}},
+    {name:"Передний амортизатор KYB Excel-G",price:42800,code:"KYB-339701",manufacturer:"KYB",description:"Газомасляный амортизатор для восстановления комфорта и управляемости.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80",oem:"48520-09U90",position:"Передняя ось, левый",warranty:24,specifications:{type:"Газомасляный",axle:"Передняя"}},
+    {name:"Комплект сцепления Exedy",price:89500,code:"EXE-TYKC202",manufacturer:"Exedy",description:"Комплект сцепления для механической коробки передач.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=900&q=80",oem:"TYK-202",position:"Трансмиссия",warranty:12,specifications:{diameter:"212 мм",kit:"Корзина, диск, подшипник"}},
+    {name:"Салонный фильтр угольный",price:5800,code:"DENSO-DCC1014",manufacturer:"Denso",description:"Угольный фильтр уменьшает пыль и запахи в салоне.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80",oem:"87139-30040",position:"Салон",warranty:6,specifications:{type:"Угольный",length:"215 мм"}},
+    {name:"Передний ступичный подшипник NSK",price:32700,code:"NSK-40BWD12",manufacturer:"NSK",description:"Подшипник ступицы с интегрированным датчиком ABS.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80",oem:"43550-02090",position:"Передняя ось",warranty:12,specifications:{abs:"Есть",innerDiameter:"40 мм"}},
+    {name:"Термостат двигателя",price:12400,code:"AIS-TOY-88",manufacturer:"Aisin",description:"Термостат поддерживает рабочую температуру двигателя.",categoryId:category,brandId:brand,modelId:model,generationId:generation,imageUrl:"https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=900&q=80",oem:"90916-03100",position:"Система охлаждения",warranty:12,specifications:{openingTemperature:"88 °C"}}
   ];
   const productIds = [];
-  for (const [
-    name,
-    price,
-    code,
-    manufacturer,
-    description,
-    categoryId,
-    brandId,
-    modelId,
-    generationId,
-  ] of demoProducts) {
-    productIds.push(
-      await ensureProduct({
-        name,
-        price,
-        code,
-        manufacturer,
-        description,
-        categoryId,
-        brandId,
-        modelId,
-        generationId,
-      }),
-    );
+  for (const product of demoProducts) {
+    const id = await ensureProduct(product);
+    productIds.push(id);
+    await pool.query(`INSERT INTO product_vehicle_compatibility(product_id,make,model,generation,year_from,year_to,engine) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`, [id,vehicle.make,vehicle.model,vehicle.generation,vehicle.yearFrom,vehicle.yearTo,vehicle.engine]);
   }
 
   const demoUserId = demoUserRows[0].id;
@@ -234,22 +191,26 @@ export async function seedDemoData() {
 
   const articles = [
     [
-      "Как выбрать тормозные колодки",
-      "Проверяйте совместимость по модели автомобиля и каталожному номеру детали.",
+      "Тормозные колодки: как выбрать комплект и когда менять",
+      "Скрип, вибрация при торможении и увеличившийся тормозной путь — повод проверить колодки. Подбирайте комплект по VIN, оси и каталожному номеру: внешне похожие детали могут отличаться формой и датчиком износа. Меняйте колодки на одной оси парой и проверяйте состояние дисков.",
+      "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1200&q=80",
     ],
     [
-      "Подготовка автомобиля к сезону",
-      "Проверьте фильтры, тормозную систему и состояние стеклоочистителей.",
+      "Подготовка автомобиля к зиме: чек-лист расходников",
+      "До холодов проверьте аккумулятор, тормозную систему, зимние шины и стеклоочистители. Замените загрязнённый салонный фильтр, проверьте плотность антифриза и запас омывающей жидкости. При покупке деталей сверяйте применимость по VIN и году выпуска.",
+      "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=80",
     ],
     [
-      "Регулярное обслуживание двигателя",
-      "Своевременная замена масла и фильтров помогает поддерживать двигатель в хорошем состоянии.",
+      "Масло и фильтры: интервалы обслуживания без ошибок",
+      "Интервал замены масла зависит от допуска производителя, режима движения и условий эксплуатации. Вместе с маслом устанавливайте новый фильтр и проверяйте уплотнение сливной пробки. Воздушный и салонный фильтры осматривайте на каждом плановом ТО.",
+      "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=1200&q=80",
     ],
   ];
-  for (const [title, content] of articles) {
+  for (const [title, content, imageUrl] of articles) {
     await pool.query(
-      "INSERT INTO news(title,content) SELECT $1,$2 WHERE NOT EXISTS (SELECT 1 FROM news WHERE title=$1)",
-      [title, content],
+      "INSERT INTO news(title,content,image_url) SELECT $1,$2,$3 WHERE NOT EXISTS (SELECT 1 FROM news WHERE title=$1)",
+      [title, content, imageUrl],
     );
+    await pool.query("UPDATE news SET content=$2,image_url=$3 WHERE title=$1 AND (image_url IS NULL OR image_url='')", [title,content,imageUrl]);
   }
 }

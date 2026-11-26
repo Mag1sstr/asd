@@ -87,3 +87,9 @@
     text-transform: uppercase;
   }
 }
+.catalogSearch, .catalogSelect { display: flex; flex-direction: column; gap: 5px; font-size: 11px; text-transform: none; }
+.catalogSearch input, .catalogSelect select { min-width: 145px; height: 36px; padding: 0 9px; border: 1px solid #d7d7d7; background: #fff; color: var(--text-black); font: inherit; }
+.catalogSearch input { min-width: 190px; }
+.stockToggle { display: flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; }
+.catalogCount { margin: -8px 0 16px; color: #666; font-size: 13px; }
+@media (max-width: 700px) { .header__filters { flex-wrap: wrap; } .catalogSearch, .catalogSearch input { width: 100%; } }

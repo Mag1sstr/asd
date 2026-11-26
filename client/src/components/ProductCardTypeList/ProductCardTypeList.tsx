@@ -25,7 +25,7 @@ function ProductCardTypeList(el: IProductData) {
   const { setOpenAddProduct } = useModals();
 
   const handleAddToCart = () => {
-    if (el.available === 1) {
+    if (el.available > 0) {
       dispatch(setProductCount(count === 0 ? 1 : count));
       dispatch(setProductId({ id: el.id, name: el.name }));
       setOpenAddProduct(true);
@@ -36,12 +36,12 @@ function ProductCardTypeList(el: IProductData) {
   return (
     <div
       className={`${styles.card} ${
-        el.available === 0 && styles.not__available
+        el.available <= 0 && styles.not__available
       }`}
       data-aos="fade-up"
     >
       <div className={styles.available}>
-        {el.available === 0
+        {el.available <= 0
           ? t[lang].filters.not_available
           : t[lang].filters.available}
       </div>
