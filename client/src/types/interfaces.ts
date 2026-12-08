@@ -16,7 +16,14 @@ export interface IProductData {
   warranty_months?: number;
   weight_kg?: number | null;
   specifications?: Record<string, string | number>;
-  compatibility?: { make: string; model: string; generation: string; yearFrom?: number; yearTo?: number; engine?: string }[];
+  compatibility?: {
+    make: string;
+    model: string;
+    generation: string;
+    yearFrom?: number;
+    yearTo?: number;
+    engine?: string;
+  }[];
   brand_id?: number | null;
   model_id?: number | null;
   generation_id?: number | null;
@@ -120,6 +127,24 @@ export interface IOrdersData {
       code: string;
     };
   }[];
+}
+
+export type TOrderStatus = "pending" | "accepted" | "confirmed" | "processing" | "completed" | "rejected" | "cancelled";
+export interface IAdminOrder {
+  id: number;
+  status: TOrderStatus;
+  created_at: string;
+  phone: string;
+  area: string;
+  city: string;
+  street: string;
+  house: string;
+  apartment: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  total: number;
+  items: { name: string; code: string; count: number; price: number }[];
 }
 
 export interface IStages {

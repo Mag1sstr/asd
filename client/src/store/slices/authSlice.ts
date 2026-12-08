@@ -17,6 +17,7 @@ export const authSlice = createSlice({
   reducers: {
     setToken(state, action) {
       localStorage.setItem("token", action.payload);
+      if (state.token !== action.payload) state.user = null;
       state.token = action.payload;
     },
     setUser(state, action) {

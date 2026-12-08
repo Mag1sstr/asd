@@ -35,6 +35,20 @@
 .inquiry p { white-space: pre-wrap; }
 .actions { display: flex; align-items: center; gap: 8px; }
 .danger { color: #b42318; }
+.orderList { display: grid; gap: 16px; }
+.orderCard { padding: 18px; border: 1px solid #e7e7e7; border-radius: 8px; }
+.orderHeader { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid #eee; }
+.orderHeader strong, .orderHeader small { display: block; }
+.orderHeader small { margin-top: 5px; color: #777; }
+.orderStatus { display: flex; align-items: center; gap: 9px; font-size: 13px; }
+.orderStatus select { min-height: 38px; padding: 7px 10px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+.orderCustomer { display: grid; gap: 5px; padding: 14px 0; font-size: 14px; }
+.orderCustomer a { color: #555; }
+.orderCustomer span { color: #777; }
+.orderItems { padding: 12px 0; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
+.orderItems li { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; font-size: 14px; }
+.orderTotal { padding-top: 12px; text-align: right; }
+.orderTotal strong { font-size: 18px; }
 
 @media (max-width: 700px) {
   .page { padding: 28px 0 50px; }
@@ -44,4 +58,6 @@
   .form textarea { grid-column: auto; }
   .row { align-items: flex-start; flex-direction: column; }
   .inlineForm { flex-wrap: wrap; }
+  .orderHeader { align-items: flex-start; flex-direction: column; }
+  .orderItems li { align-items: flex-start; flex-direction: column; gap: 4px; }
 }

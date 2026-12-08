@@ -1,5 +1,7 @@
 import { pool } from '../db/pool.js';
 
+export const ORDER_STATUSES = ['pending', 'accepted', 'confirmed', 'processing', 'completed', 'rejected', 'cancelled'];
+
 export async function createOrder(req, res) {
   const client = await pool.connect();
   try {
@@ -47,4 +49,34 @@ export async function listOrders(req, res) {
     [req.user.id],
   );
   res.json(rows);
+}
+
+export async function listAdminOrders(_req, res) {
+  const { rows } = await pool.query(
+    `SELECT o.id, o.status, o.created_at, o.phone, o.area, o.city, o.street, o.house, o.apartment,
+      u.first_name, u.last_name, u.email,
+      COALESCE(json_agg(json_build_object(
+        'name', oi.name, 'code', oi.code, 'count', oi.count, 'price', oi.price::float8
+      ) ORDER BY oi.id) FILTER (WHERE oi.id IS NOT NULL), '[]'::json) AS items,
+      COALESCE(SUM(oi.price * oi.count), 0)::float8 AS total
+     FROM orders o
+     JOIN users u ON u.id = o.user_id
+     LEFT JOIN order_items oi ON oi.order_id = o.id
+     GROUP BY o.id, u.id
+     ORDER BY o.created_at DESC, o.id DESC`,
+  );
+  res.json(rows);
+}
+
+export async function updateOrderStatus(req, res) {
+  const { status } = req.body;
+  if (!ORDER_STATUSES.includes(status)) {
+    return res.status(400).json({ error: 'Invalid order status', allowed: ORDER_STATUSES });
+  }
+  const { rows } = await pool.query(
+    'UPDATE orders SET status=$1 WHERE id=$2 RETURNING id,status',
+    [status, req.params.id],
+  );
+  if (!rows[0]) return res.status(404).json({ error: 'Order not found' });
+  res.json(rows[0]);
 }

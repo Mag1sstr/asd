@@ -3,13 +3,19 @@ import { pool } from '../db/pool.js';
 import { asyncRoute } from './asyncRoute.js';
 
 export const requireAuth = asyncRoute(async (req, res, next) => {
-  const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
+  const authorization = req.headers.authorization;
+  const token = typeof authorization === 'string'
+    ? authorization.match(/^Bearer\s+(\S+)$/i)?.[1]
+    : undefined;
   if (!token) return res.status(401).json({ error: 'Authentication required' });
 
   let payload;
   try {
     payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
+    return res.status(401).json({ error: 'Invalid token' });
+  }
+  if (!payload || typeof payload !== 'object' || !Number.isSafeInteger(payload.id) || payload.id <= 0) {
     return res.status(401).json({ error: 'Invalid token' });
   }
 

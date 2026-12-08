@@ -40,6 +40,7 @@ export async function initializeDatabase() {
       id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       phone TEXT NOT NULL DEFAULT '', area TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '',
       street TEXT NOT NULL DEFAULT '', house TEXT NOT NULL DEFAULT '', apartment TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending',
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE TABLE IF NOT EXISTS order_items (
@@ -55,6 +56,7 @@ export async function initializeDatabase() {
   `);
   // Additive migration for existing Neon databases; legacy columns remain supported.
   await pool.query(`
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'pending';
     ALTER TABLE products ADD COLUMN IF NOT EXISTS oem_number TEXT NOT NULL DEFAULT '';
     ALTER TABLE products ADD COLUMN IF NOT EXISTS condition TEXT NOT NULL DEFAULT 'new';
     ALTER TABLE products ADD COLUMN IF NOT EXISTS position TEXT NOT NULL DEFAULT '';

@@ -18,6 +18,8 @@ import type {
   IProductInput,
   IUser,
   IInquiry,
+  IAdminOrder,
+  TOrderStatus,
 } from "../types/interfaces";
 import type { RootState } from "../store/store";
 
@@ -154,6 +156,14 @@ export const api = createApi({
       }),
       providesTags: ["Order"],
     }),
+    getAdminOrders: builder.query<IAdminOrder[], void>({
+      query: () => "/orders/admin",
+      providesTags: ["Order"],
+    }),
+    updateOrderStatus: builder.mutation<{ id: number; status: TOrderStatus }, { id: number; status: TOrderStatus }>({
+      query: ({ id, status }) => ({ url: `/orders/${id}/status`, method: "PATCH", body: { status } }),
+      invalidatesTags: ["Order"],
+    }),
     getReviewCheck: builder.query<boolean, string>({
       query: (id) => ({
         url: `/reviews/exists?productId=${id}`,
@@ -272,6 +282,8 @@ export const {
   useGetReviewsQuery,
   useGetCartQuery,
   useGetOrdersQuery,
+  useGetAdminOrdersQuery,
+  useUpdateOrderStatusMutation,
   useGetReviewCheckQuery,
   useAddToCartMutation,
   useRegisterUserMutation,

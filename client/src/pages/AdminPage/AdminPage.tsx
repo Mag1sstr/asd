@@ -11,6 +11,7 @@ import {
   useDeleteNewsMutation,
   useDeleteProductMutation,
   useGetCategoriesQuery,
+  useGetAdminOrdersQuery,
   useGetInquiriesQuery,
   useGetNewsQuery,
   useGetProductsQuery,
@@ -18,14 +19,25 @@ import {
   useUpdateNewsMutation,
   useUpdateProductMutation,
   useUploadImageMutation,
+  useUpdateOrderStatusMutation,
 } from "../../api/api";
-import type { ICategory, IInquiry, INews, IProductData, IProductInput } from "../../types/interfaces";
+import type { IAdminOrder, ICategory, IInquiry, INews, IProductData, IProductInput, TOrderStatus } from "../../types/interfaces";
 import { toast } from "react-toastify";
 import styles from "./AdminPage.module.scss";
+import { formatPrice } from "../../utils/formatPrice";
 
-type Tab = "products" | "categories" | "news" | "inquiries";
+type Tab = "products" | "categories" | "news" | "inquiries" | "orders";
 const emptyProduct: IProductInput = { name: "", price: 0, available: 1, code: "", manufacturer: "", description: "", condition: "new", oemNumber: "", position: "", warrantyMonths: 0, weightKg: null };
 const emptyNews = { title: "", content: "", image_url: "" };
+const orderStatusLabels: Record<TOrderStatus, string> = {
+  pending: "Новый",
+  accepted: "Принят",
+  confirmed: "Подтверждён",
+  processing: "В обработке",
+  completed: "Завершён",
+  rejected: "Отклонён",
+  cancelled: "Отменён",
+};
 
 function AdminPage() {
   const { user } = useAuth();
@@ -43,6 +55,7 @@ function AdminPage() {
   const { data: categories = [] } = useGetCategoriesQuery(undefined, { skip: !user?.isAdmin });
   const { data: news = [] } = useGetNewsQuery(undefined, { skip: !user?.isAdmin });
   const { data: inquiries = [] } = useGetInquiriesQuery(undefined, { skip: !user?.isAdmin });
+  const { data: orders = [], isLoading: ordersLoading } = useGetAdminOrdersQuery(undefined, { skip: !user?.isAdmin || tab !== "orders" });
   const [createProduct, productCreate] = useCreateProductMutation();
   const [updateProduct, productUpdate] = useUpdateProductMutation();
   const [deleteProduct] = useDeleteProductMutation();
@@ -53,6 +66,16 @@ function AdminPage() {
   const [updateNews] = useUpdateNewsMutation();
   const [deleteNews] = useDeleteNewsMutation();
   const [uploadImage] = useUploadImageMutation();
+  const [updateOrderStatus, orderStatusUpdate] = useUpdateOrderStatusMutation();
+
+  const changeOrderStatus = async (order: IAdminOrder, status: TOrderStatus) => {
+    try {
+      await updateOrderStatus({ id: order.id, status }).unwrap();
+      toast.success(`Статус заказа №${order.id} обновлён`);
+    } catch {
+      toast.error("Не удалось изменить статус заказа");
+    }
+  };
 
   const resetProduct = () => { setProductForm(emptyProduct); setProductEditId(null); };
   const submitProduct = async (event: FormEvent) => {
@@ -124,7 +147,7 @@ function AdminPage() {
           ) : (
             <>
               <nav className={styles.tabs}>
-                {([["products", "Товары"], ["categories", "Категории"], ["news", "Новости"], ["inquiries", "Заявки"]] as [Tab, string][]).map(([value, label]) =>
+                {([["products", "Товары"], ["categories", "Категории"], ["news", "Новости"], ["inquiries", "Заявки"], ["orders", "Заказы"]] as [Tab, string][]).map(([value, label]) =>
                   <button key={value} className={tab === value ? styles.active : ""} onClick={() => setTab(value)}>{label}</button>,
                 )}
               </nav>
@@ -207,6 +230,37 @@ function AdminPage() {
                   <p>{item.message}</p>
                 </article>)}</div>
                 {!inquiries.length && <p>Заявок пока нет.</p>}
+              </section>}
+
+              {tab === "orders" && <section className={styles.section}>
+                <h2>Заказы пользователей</h2>
+                {ordersLoading ? <p>Загружаем заказы…</p> : orders.length ? (
+                  <div className={styles.orderList}>
+                    {orders.map((order) => <article className={styles.orderCard} key={order.id}>
+                      <div className={styles.orderHeader}>
+                        <div><strong>Заказ №{order.id}</strong><small>{new Date(order.created_at).toLocaleString()}</small></div>
+                        <label className={styles.orderStatus}>Статус
+                          <select value={order.status} disabled={orderStatusUpdate.isLoading} onChange={(event) => void changeOrderStatus(order, event.target.value as TOrderStatus)}>
+                            {Object.entries(orderStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                          </select>
+                        </label>
+                      </div>
+                      <div className={styles.orderCustomer}>
+                        <strong>{order.first_name} {order.last_name}</strong>
+                        <a href={`mailto:${order.email}`}>{order.email}</a>
+                        <a href={`tel:${order.phone}`}>{order.phone}</a>
+                        <span>{[order.area, order.city, order.street, order.house && `дом ${order.house}`, order.apartment && `кв. ${order.apartment}`].filter(Boolean).join(", ")}</span>
+                      </div>
+                      <ul className={styles.orderItems}>
+                        {order.items.map((item, index) => <li key={`${order.id}-${item.code}-${index}`}>
+                          <span>{item.name}{item.code ? ` · ${item.code}` : ""} × {item.count}</span>
+                          <strong>{formatPrice(item.price * item.count)} ₸</strong>
+                        </li>)}
+                      </ul>
+                      <p className={styles.orderTotal}>Итого: <strong>{formatPrice(order.total)} ₸</strong></p>
+                    </article>)}
+                  </div>
+                ) : <p>Заказов пока нет.</p>}
               </section>}
             </>
           )}
