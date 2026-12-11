@@ -207,7 +207,7 @@ function AdminPage() {
 
   return (
     <>
-      <Header slider={false} />
+      {/* <Header slider={false} /> */}
       <main className={styles.page}>
         <div className="container">
           <h1>Панель администратора</h1>
