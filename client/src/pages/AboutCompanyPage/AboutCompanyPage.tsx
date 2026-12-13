@@ -17,7 +17,7 @@ function AboutCompanyPage() {
       <License />
       <Partners />
       <SectionReviews />
-      {/* <Footer /> */}
+      <Footer />
     </>
   );
 }
