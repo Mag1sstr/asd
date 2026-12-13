@@ -210,7 +210,7 @@ function AdminPage() {
       <Header slider={false} />
       <main className={styles.page}>
         <div className="container">
-          <h1>Панель администратора</h1>
+          {/* <h1>Панель администратора</h1> */}
           {!user ? (
             <div className={styles.notice}>
               Войдите под аккаунтом администратора.{" "}
