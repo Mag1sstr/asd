@@ -11,13 +11,13 @@ function AboutCompanyPage() {
   useMetadata({ title: "О компании" });
   return (
     <>
-      {/* <Header /> */}
+      <Header />
       <Breadcrumbs />
       <AboutCompany />
       <License />
       <Partners />
       <SectionReviews />
-      {/* <Footer /> */}
+      <Footer />
     </>
   );
 }
