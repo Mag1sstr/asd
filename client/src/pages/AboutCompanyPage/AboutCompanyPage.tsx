@@ -14,8 +14,8 @@ function AboutCompanyPage() {
       <Header />
       <Breadcrumbs />
       <AboutCompany />
-      <License />
-      <Partners />
+      {/* <License /> */}
+      {/* <Partners /> */}
       <SectionReviews />
       <Footer />
     </>
